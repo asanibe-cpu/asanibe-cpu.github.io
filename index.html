@@ -7,6 +7,536 @@
   <title>MECH ARENA - Robot Rumble</title>
   <link rel="stylesheet" href="style.css">
 </head>
+  <style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101426;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+header {
+  padding: 20px;
+  background: linear-gradient(90deg, #064c88, #40106d);
+  border-bottom: 4px solid #00e5ff;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 38px;
+  color: #00e5ff;
+  text-shadow: 0 0 15px #00bfff;
+}
+
+header p {
+  letter-spacing: 4px;
+  font-weight: bold;
+}
+
+.game-container {
+  max-width: 900px;
+  margin: 25px auto;
+  padding: 20px;
+}
+
+.fighter-info {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.fighter {
+  width: 38%;
+}
+
+.fighter h2 {
+  color: #00e5ff;
+}
+
+.fighter:last-child h2 {
+  color: #ff5555;
+}
+
+.health {
+  height: 20px;
+  background: #444;
+  border: 2px solid white;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.health div {
+  width: 100%;
+  height: 100%;
+  background: #16e078;
+  transition: width 0.2s;
+}
+
+#enemy-health {
+  background: #ff4141;
+}
+
+.vs {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffce45;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  background: #202b49;
+  border: 4px solid #00e5ff;
+  border-radius: 12px;
+  box-shadow: 0 0 25px #008cff;
+}
+
+#message {
+  min-height: 35px;
+  margin: 15px;
+  font-size: 25px;
+  font-weight: bold;
+  color: #ffce45;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+button {
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #087dcc;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 14px;
+  box-shadow: 0 4px #034a7c;
+}
+
+button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+#punch {
+  background: #e65a28;
+}
+
+#special {
+  background: #9c39e8;
+}
+
+#restart {
+  margin-top: 18px;
+  background: #16a66a;
+}
+
+.keyboard {
+  color: #b9c7e4;
+  font-size: 13px;
+}
+
+footer {
+  padding: 15px;
+  background: #080d19;
+  color: #8798b7;
+}
+
+@media (max-width: 550px) {
+  header h1 {
+    font-size: 28px;
+  }
+
+  .game-container {
+    padding: 10px;
+  }
+
+  button {
+    padding: 13px 12px;
+  }
+}
+
+    
+  </style>
+  <script>
+    
+const canvas = document.getElementById("arena");
+const ctx = canvas.getContext("2d");
+
+const playerBar = document.getElementById("player-health");
+const enemyBar = document.getElementById("enemy-health");
+const playerHP = document.getElementById("player-hp");
+const enemyHP = document.getElementById("enemy-hp");
+const message = document.getElementById("message");
+
+let keys = {};
+let gameOver = false;
+let lastTime = 0;
+
+const player = {
+  x: 130,
+  y: 270,
+  hp: 100,
+  color: "#00cfff",
+  speed: 5,
+  vy: 0,
+  jumping: false,
+  attack: 0,
+  special: 0,
+  cooldown: 0,
+  facing: 1
+};
+
+const enemy = {
+  x: 620,
+  y: 270,
+  hp: 100,
+  color: "#ff4545",
+  speed: 2,
+  vy: 0,
+  jumping: false,
+  attack: 0,
+  cooldown: 0,
+  facing: -1
+};
+
+function drawRobot(robot) {
+  ctx.save();
+  ctx.translate(robot.x + 30, robot.y + 55);
+  ctx.scale(robot.facing, 1);
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(0, 55, 35, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs
+  ctx.fillStyle = "#555d70";
+  ctx.fillRect(-22, 22, 17, 30);
+  ctx.fillRect(7, 22, 17, 30);
+
+  // Feet
+  ctx.fillStyle = "#222a40";
+  ctx.fillRect(-27, 46, 23, 10);
+  ctx.fillRect(4, 46, 23, 10);
+
+  // Body
+  ctx.fillStyle = robot.color;
+  ctx.fillRect(-29, -12, 58, 42);
+
+  // Chest decoration
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(-10, 0, 20, 8);
+
+  // Head
+  ctx.fillStyle = "#8996aa";
+  ctx.fillRect(-25, -48, 50, 37);
+
+  // Robot antenna
+  ctx.fillStyle = "#ffcc33";
+  ctx.fillRect(-3, -59, 6, 12);
+  ctx.beginPath();
+  ctx.arc(0, -60, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = "#00ffff";
+  ctx.fillRect(-17, -36, 12, 9);
+  ctx.fillRect(5, -36, 12, 9);
+
+  // Arms
+  ctx.fillStyle = robot.color;
+  ctx.fillRect(-39, -7, 12, 32);
+  ctx.fillRect(27, -7, 12, 32);
+
+  // Fists
+  ctx.fillStyle = "#d3d9e5";
+  ctx.fillRect(-43, 16, 19, 14);
+  ctx.fillRect(25, 16, 19, 14);
+
+  // Punch animation
+  if (robot.attack > 0) {
+    ctx.fillStyle = "#ffdb45";
+    ctx.beginPath();
+    ctx.arc(55, 10, 17, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawArena() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+  gradient.addColorStop(0, "#17264c");
+  gradient.addColorStop(1, "#090e20");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 800, 400);
+
+  // Background lights
+  for (let i = 0; i < 800; i += 80) {
+    ctx.fillStyle = "#263f68";
+    ctx.fillRect(i, 40, 3, 160);
+  }
+
+  // Floor
+  ctx.fillStyle = "#333d59";
+  ctx.fillRect(0, 325, 800, 75);
+
+  ctx.strokeStyle = "#00d9ff";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 325);
+  ctx.lineTo(800, 325);
+  ctx.stroke();
+
+  // Floor markings
+  ctx.strokeStyle = "#586b8a";
+  for (let i = 0; i < 800; i += 60) {
+    ctx.beginPath();
+    ctx.moveTo(i, 325);
+    ctx.lineTo(i - 20, 400);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#ffcc44";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText("BATTLE ARENA", 320, 35);
+}
+
+function updateHealth() {
+  playerBar.style.width = player.hp + "%";
+  enemyBar.style.width = enemy.hp + "%";
+
+  playerHP.textContent = player.hp + " HP";
+  enemyHP.textContent = enemy.hp + " HP";
+}
+
+function attack(attacker, target, damage) {
+  if (gameOver || attacker.cooldown > 0) return;
+
+  const distance = Math.abs(
+    (attacker.x + 30) - (target.x + 30)
+  );
+
+  if (distance < 115) {
+    target.hp = Math.max(0, target.hp - damage);
+    attacker.attack = 15;
+    attacker.cooldown = 35;
+
+    updateHealth();
+    checkWinner();
+  }
+}
+
+function specialAttack() {
+  if (gameOver || player.special > 0) return;
+
+  player.special = 180;
+
+  const distance = Math.abs(player.x - enemy.x);
+
+  if (distance < 220) {
+    enemy.hp = Math.max(0, enemy.hp - 20);
+    updateHealth();
+    checkWinner();
+    message.textContent = "⚡ MEGA ENERGY BLAST!";
+  } else {
+    message.textContent = "⚡ ENERGY BLAST MISSED!";
+  }
+}
+
+function checkWinner() {
+  if (player.hp <= 0) {
+    gameOver = true;
+    message.textContent = "💀 CRUSHER WINS! TRY AGAIN!";
+  }
+
+  if (enemy.hp <= 0) {
+    gameOver = true;
+    message.textContent = "🏆 BOLT WINS! CHAMPION!";
+  }
+}
+
+function update(delta) {
+  const step = Math.min(delta / 16.67, 2);
+
+  if (gameOver) return;
+
+  // Player movement
+  if (keys["a"] || keys["ArrowLeft"]) {
+    player.x -= player.speed * step;
+    player.facing = -1;
+  }
+
+  if (keys["d"] || keys["ArrowRight"]) {
+    player.x += player.speed * step;
+    player.facing = 1;
+  }
+
+  // Jump
+  if ((keys["w"] || keys["ArrowUp"]) && !player.jumping) {
+    player.vy = -12;
+    player.jumping = true;
+  }
+
+  // Player gravity
+  player.y += player.vy * step;
+  player.vy += 0.6 * step;
+
+  if (player.y >= 270) {
+    player.y = 270;
+    player.vy = 0;
+    player.jumping = false;
+  }
+
+  // Enemy AI
+  const distance = player.x - enemy.x;
+
+  enemy.facing = distance > 0 ? 1 : -1;
+
+  if (Math.abs(distance) > 95) {
+    enemy.x += Math.sign(distance) * enemy.speed * step;
+  } else if (enemy.cooldown <= 0) {
+    attack(enemy, player, 8);
+  }
+
+  // Keep robots inside the arena
+  player.x = Math.max(5, Math.min(735, player.x));
+  enemy.x = Math.max(5, Math.min(735, enemy.x));
+
+  // Cooldowns
+  player.cooldown = Math.max(0, player.cooldown - step);
+  enemy.cooldown = Math.max(0, enemy.cooldown - step);
+  player.special = Math.max(0, player.special - step);
+
+  player.attack = Math.max(0, player.attack - step);
+  enemy.attack = Math.max(0, enemy.attack - step);
+}
+
+function draw() {
+  drawArena();
+  drawRobot(player);
+  drawRobot(enemy);
+
+  // Energy indicator
+  ctx.fillStyle = "#ffdf4d";
+  ctx.font = "bold 15px Arial";
+  ctx.fillText(
+    player.special > 0
+      ? "SPECIAL RECHARGING..."
+      : "SPECIAL READY!",
+    15, 380
+  );
+}
+
+function gameLoop(timestamp) {
+  const delta = Math.min(timestamp - (lastTime || timestamp), 33);
+  lastTime = timestamp;
+
+  update(delta);
+  draw();
+
+  requestAnimationFrame(gameLoop);
+}
+
+// Keyboard controls
+document.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+
+  if (["arrowleft", "arrowright", "arrowup", " "].includes(key)) {
+    e.preventDefault();
+  }
+
+  keys[key] = true;
+
+  if (key === "f") {
+    attack(player, enemy, 10);
+  }
+
+  if (key === "g") {
+    specialAttack();
+  }
+});
+
+document.addEventListener("keyup", (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+// Button controls
+function holdButton(id, key) {
+  const button = document.getElementById(id);
+
+  button.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    keys[key] = true;
+  });
+
+  ["pointerup", "pointerleave", "pointercancel"].forEach(event => {
+    button.addEventListener(event, () => {
+      keys[key] = false;
+    });
+  });
+}
+
+holdButton("left", "a");
+holdButton("right", "d");
+holdButton("jump", "w");
+
+document.getElementById("punch").addEventListener("click", () => {
+  attack(player, enemy, 10);
+});
+
+document.getElementById("special").addEventListener("click", () => {
+  specialAttack();
+});
+
+// Restart game
+document.getElementById("restart").addEventListener("click", () => {
+  player.x = 130;
+  player.y = 270;
+  player.hp = 100;
+  player.vy = 0;
+  player.jumping = false;
+  player.cooldown = 0;
+  player.special = 0;
+  player.attack = 0;
+  player.facing = 1;
+
+  enemy.x = 620;
+  enemy.y = 270;
+  enemy.hp = 100;
+  enemy.vy = 0;
+  enemy.cooldown = 0;
+  enemy.attack = 0;
+  enemy.facing = -1;
+
+  keys = {};
+  gameOver = false;
+
+  message.textContent = "FIGHT!";
+  updateHealth();
+});
+
+updateHealth();
+requestAnimationFrame(gameLoop);
+
+  </script>
 <body>
 
   <header>

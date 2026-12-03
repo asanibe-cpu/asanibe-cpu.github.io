@@ -1,1 +1,64 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MECH ARENA - Robot Rumble</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>🤖 MECH ARENA</h1>
+    <p>ROBOT RUMBLE CHAMPIONSHIP</p>
+  </header>
+
+  <main class="game-container">
+    <div class="fighter-info">
+      <div class="fighter">
+        <h2>⚡ BOLT</h2>
+        <div class="health">
+          <div id="player-health"></div>
+        </div>
+        <span id="player-hp">100 HP</span>
+      </div>
+
+      <div class="vs">VS</div>
+
+      <div class="fighter">
+        <h2>🔥 CRUSHER</h2>
+        <div class="health">
+          <div id="enemy-health"></div>
+        </div>
+        <span id="enemy-hp">100 HP</span>
+      </div>
+    </div>
+
+    <canvas id="arena" width="800" height="400"></canvas>
+
+    <div id="message">FIGHT!</div>
+
+    <div class="controls">
+      <button id="left">◀ LEFT</button>
+      <button id="jump">⬆ JUMP</button>
+      <button id="punch">👊 PUNCH</button>
+      <button id="special">⚡ SPECIAL</button>
+      <button id="right">RIGHT ▶</button>
+    </div>
+
+    <p class="keyboard">
+      Keyboard: A / D = Move | W = Jump | F = Punch | G = Special
+    </p>
+
+    <button id="restart">🔄 RESTART BATTLE</button>
+  </main>
+
+  <footer>
+    <p>MECH ARENA © 2026 | BUILT FOR ROBOT CHAMPIONS</p>
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
+

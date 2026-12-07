@@ -1,0 +1,866 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PONG UNIVERSE</title>
+<style>
+:root {
+ --accent:#00f5ff;
+ --pink:#ff40c9;
+ --bg:#09091e;
+ --panel:#171735;
+}
+* {box-sizing:border-box}
+body {
+ margin:0;background:var(--bg);color:white;
+ font-family:Arial,sans-serif;min-height:100vh;
+ overflow-x:hidden;
+}
+button,input,select {font:inherit}
+button {
+ background:linear-gradient(135deg,#623cff,#b52cff);
+ border:1px solid #b69aff;color:white;
+ padding:11px 17px;border-radius:12px;
+ cursor:pointer;font-weight:bold;transition:.2s;
+}
+button:hover {transform:translateY(-2px);filter:brightness(1.25)}
+button:disabled {opacity:.45;cursor:not-allowed;transform:none}
+input,select {
+ background:#10102b;color:white;border:1px solid #6855a5;
+ padding:10px;border-radius:9px;
+}
+header {padding:25px 12px;text-align:center}
+.logo {
+ font-size:clamp(35px,7vw,65px);font-weight:1000;
+ letter-spacing:4px;
+ background:linear-gradient(90deg,#00f5ff,#ff40c9,#fff000,#00f5ff);
+ background-size:300%;
+ color:transparent;background-clip:text;
+ animation:shine 5s linear infinite;
+ text-shadow:0 0 30px #a34aff40;
+}
+@keyframes shine {to{background-position:300%}}
+@keyframes float {
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-10px)}
+}
+@keyframes glow {
+ 0%,100%{box-shadow:0 0 10px #00eaff50}
+ 50%{box-shadow:0 0 35px #c44cff90}
+}
+@keyframes spin {to{transform:rotate(360deg)}}
+.subtitle {color:#aaa}
+nav {
+ display:flex;gap:8px;justify-content:center;
+ flex-wrap:wrap;padding:10px;
+}
+nav button {background:#222044}
+main {max-width:1050px;margin:auto;padding:12px}
+.page {display:none}
+.page.active {display:block;animation:fade .3s}
+@keyframes fade {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel {
+ background:linear-gradient(145deg,#1a1940,#10102a);
+ border:1px solid #554a91;border-radius:18px;
+ padding:20px;margin-bottom:16px;
+ box-shadow:0 8px 30px #0005;
+}
+.hero {
+ text-align:center;padding:45px 20px;
+ animation:glow 4s infinite;
+ background:radial-gradient(ellipse at center,#382060,#11102b 70%);
+}
+.hero h2 {font-size:30px}
+.hero .big {font-size:75px;animation:float 3s infinite}
+.grid {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ gap:12px;
+}
+.stat {
+ background:#ffffff0c;border:1px solid #ffffff20;
+ border-radius:13px;padding:15px;text-align:center;
+}
+.stat strong {display:block;font-size:26px;color:var(--accent)}
+.stat small {color:#bbb}
+.muted {color:#aaa}
+canvas {
+ display:block;width:100%;max-width:850px;
+ aspect-ratio:2/1;background:#080c20;
+ border:2px solid var(--accent);border-radius:12px;
+ margin:15px auto;box-shadow:0 0 25px #00cfff40;
+}
+.score {font-size:35px;font-weight:bold;color:var(--accent)}
+.controls {display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.shop-card {
+ background:#ffffff0d;border:1px solid #ffffff26;
+ padding:14px;border-radius:14px;text-align:center;
+}
+.swatch {
+ height:38px;width:38px;border-radius:50%;
+ margin:5px auto;box-shadow:0 0 20px currentColor;
+}
+.badge {
+ display:inline-block;background:#32275a;
+ border:1px solid #a48cff;border-radius:20px;
+ padding:5px 10px;font-size:12px;margin:3px;
+}
+.locked {opacity:.7}
+.progress {
+ height:12px;background:#333;border-radius:20px;overflow:hidden;
+ margin:12px 0;
+}
+.progress div {
+ height:100%;background:linear-gradient(90deg,#00dfff,#c44aff);
+ transition:width .3s;
+}
+.trophy {font-size:28px}
+footer {text-align:center;color:#777;padding:25px}
+#toast {
+ position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+ background:#30205e;border:1px solid #b28aff;
+ border-radius:12px;padding:13px 22px;z-index:10;
+ display:none;box-shadow:0 0 25px #a34aff80;
+ max-width:90%;text-align:center;
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">PONG UNIVERSE</div>
+ <p class="subtitle">YOUR ARCADE. YOUR RULES. YOUR UNIVERSE. 🌌</p>
+</header>
+
+<nav>
+ <button onclick="page('home')">🏠 Home</button>
+ <button onclick="page('game')">🎮 Play</button>
+ <button onclick="page('shop')">🛍️ Shop</button>
+ <button onclick="page('profile')">👤 Profile</button>
+ <button onclick="page('achievements')">🏆 Trophies</button>
+ <button onclick="page('daily')">🎁 Daily</button>
+ <button onclick="page('leaderboard')">🥇 Leaderboard</button>
+ <button onclick="toggleSound()" id="soundButton">🔊 Sound ON</button>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section id="home" class="page active">
+ <div class="panel hero">
+  <div class="big">🕹️</div>
+  <h2>WELCOME TO THE UNIVERSE</h2>
+  <p>Choose your challenge. Collect skins. Become a legend.</p>
+  <button onclick="page('game')">🚀 PLAY NOW</button>
+ </div>
+ <div class="grid">
+  <div class="stat"><strong id="homeLevel">1</strong><small>PLAYER LEVEL</small></div>
+  <div class="stat"><strong id="homeCoins">0</strong><small>COINS</small></div>
+  <div class="stat"><strong id="homeWins">0</strong><small>WINS</small></div>
+  <div class="stat"><strong id="homeStreak">0</strong><small>DAILY STREAK</small></div>
+ </div>
+ <div class="panel">
+  <h3>✨ What's new?</h3>
+  <p>🎮 Challenge the computer or play against another player.</p>
+  <p>⚡ Discover special power-ups.</p>
+  <p>👑 Challenge the mighty Pong Boss.</p>
+  <p>💎 Collect 24 different cosmetic skins.</p>
+ </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="page">
+ <div class="panel">
+  <h2>🎮 ARCADE MATCH</h2>
+  <div class="controls">
+   <select id="mode">
+    <option value="ai">🤖 Computer Battle</option>
+    <option value="two">👥 Two Players</option>
+    <option value="boss">👑 Boss Battle</option>
+   </select>
+   <select id="difficulty">
+    <option value="easy">Easy AI</option>
+    <option value="normal" selected>Normal AI</option>
+    <option value="hard">Hard AI</option>
+    <option value="expert">Expert AI</option>
+   </select>
+   <select id="target">
+    <option value="5">First to 5</option>
+    <option value="10" selected>First to 10</option>
+    <option value="15">First to 15</option>
+   </select>
+  </div>
+  <div class="score"><span id="p1">0</span> : <span id="p2">0</span></div>
+  <canvas id="board" width="850" height="425"></canvas>
+  <p id="gameStatus" class="muted">Press START MATCH to play!</p>
+  <div class="controls">
+   <button onclick="startGame()">▶ START MATCH</button>
+   <button onclick="pauseGame()">⏸ PAUSE</button>
+   <button onclick="resetGame()">↻ RESET</button>
+  </div>
+  <p>Player 1: W / S &nbsp; | &nbsp; Player 2: ↑ / ↓</p>
+  <p class="muted">Computer and Boss move automatically.</p>
+  <p>⚡ Power-up: <span id="powerStatus">Waiting...</span></p>
+  <p>👑 Boss HP: <span id="bossHP">100</span>%</p>
+ </div>
+</section>
+
+<!-- SHOP -->
+<section id="shop" class="page">
+ <div class="panel">
+  <h2>🛍️ SKIN SHOP</h2>
+  <p>Coins: 🪙 <strong id="shopCoins">0</strong></p>
+  <p class="muted">Buy skins and equip them to customize your game.</p>
+  <div class="grid" id="skins"></div>
+ </div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile" class="page">
+ <div class="panel">
+  <h2>👤 PLAYER PROFILE</h2>
+  <label>Username:</label>
+  <input id="username" maxlength="18" placeholder="Your player name">
+  <button onclick="saveName()">SAVE NAME</button>
+  <h3 id="profileName">Player</h3>
+  <h2>LEVEL <span id="level">1</span></h2>
+  <p>XP: <span id="xp">0</span> / <span id="nextXP">100</span></p>
+  <div class="progress"><div id="xpBar" style="width:0%"></div></div>
+  <p id="rank">🌱 Beginner</p>
+  <div class="grid">
+   <div class="stat"><strong id="wins">0</strong><small>WINS</small></div>
+   <div class="stat"><strong id="losses">0</strong><small>LOSSES</small></div>
+   <div class="stat"><strong id="played">0</strong><small>MATCHES</small></div>
+   <div class="stat"><strong id="best">0</strong><small>BEST STREAK</small></div>
+   <div class="stat"><strong id="coinsProfile">0</strong><small>COINS</small></div>
+   <div class="stat"><strong id="skinsCount">0</strong><small>SKINS OWNED</small></div>
+  </div>
+ </div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="achievements" class="page">
+ <div class="panel">
+  <h2>🏆 TROPHY ROOM</h2>
+  <p>Complete challenges to earn trophies and XP!</p>
+  <div class="grid" id="trophies"></div>
+ </div>
+</section>
+
+<!-- DAILY -->
+<section id="daily" class="page">
+ <div class="panel hero">
+  <div class="big">🎁</div>
+  <h2>DAILY REWARDS</h2>
+  <p>Come back every day for bigger rewards!</p>
+  <h3>🔥 Login streak: <span id="streak">0</span> days</h3>
+  <p id="dailyInfo">Your reward is waiting.</p>
+  <button id="claim" onclick="claimDaily()">🎁 CLAIM REWARD</button>
+ </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="leaderboard" class="page">
+ <div class="panel">
+  <h2>🥇 LOCAL LEADERBOARD</h2>
+  <p class="muted">Best match records on this browser.</p>
+  <div id="ranking"></div>
+ </div>
+</section>
+
+</main>
+<footer>🌌 PONG UNIVERSE • ARCADE EDITION</footer>
+<div id="toast"></div>
+
+<script>
+// ====================================
+// SAVE DATA
+// ====================================
+const defaults = {
+ name:"Player",coins:0,xp:0,level:1,
+ wins:0,losses:0,played:0,streak:0,best:0,
+ currentStreak:0,skins:[0],equipped:0,
+ achievements:[],lastDaily:"",
+ lastVisit:"",leaderboard:[]
+};
+
+let data;
+try {
+ data={...defaults,...JSON.parse(localStorage.getItem("pongUniverseSave")||"{}")};
+} catch(e) {
+ data={...defaults};
+}
+
+function save(){
+ localStorage.setItem("pongUniverseSave",JSON.stringify(data));
+ updateUI();
+}
+
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;
+ el.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display="none",2600);
+}
+
+function page(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ updateUI();
+ if(id==="shop")renderShop();
+ if(id==="achievements")renderTrophies();
+ if(id==="leaderboard")renderLeaderboard();
+}
+
+// ====================================
+// PLAYER LEVEL AND XP
+// ====================================
+function addXP(amount){
+ data.xp+=amount;
+ while(data.xp>=data.level*100){
+  data.xp-=data.level*100;
+  data.level++;
+  data.coins+=20;
+  toast("🎉 LEVEL UP! LEVEL "+data.level+"! +20 COINS");
+ }
+ save();
+}
+
+function getRank(){
+ if(data.level>=50)return "👑 Universe Legend";
+ if(data.level>=30)return "💎 Diamond Champion";
+ if(data.level>=20)return "🔥 Master";
+ if(data.level>=10)return "⭐ Pro Player";
+ if(data.level>=5)return "⚡ Skilled Player";
+ return "🌱 Beginner";
+}
+
+// ====================================
+// SKINS: 24 TOTAL
+// ====================================
+const skinData=[
+ ["Classic","#ffffff",0],
+ ["Neon Blue","#00eaff",20],
+ ["Hot Pink","#ff32cc",20],
+ ["Golden","#ffe000",30],
+ ["Lime","#56ff55",30],
+ ["Purple","#a855ff",35],
+ ["Orange","#ff8c24",40],
+ ["Ice","#b8ffff",45],
+ ["Ruby","#ff334c",50],
+ ["Galaxy","#8e60ff",60],
+ ["Emerald","#00d99a",60],
+ ["Cyber","#ff00ee",70],
+ ["Sunset","#ff6b35",75],
+ ["Aqua","#00ffc8",80],
+ ["Silver","#ccccdd",90],
+ ["Fire","#ff3c00",100],
+ ["Cotton Candy","#ff91d5",110],
+ ["Toxic","#b5ff00",120],
+ ["Electric","#7a9dff",130],
+ ["Rainbow","#ff44cc",140],
+ ["Cosmic","#d16cff",150],
+ ["Diamond","#85f5ff",175],
+ ["Legendary Gold","#ffc400",200],
+ ["Void","#5555ff",250]
+];
+
+function renderShop(){
+ const container=document.getElementById("skins");
+ container.innerHTML="";
+ skinData.forEach((s,i)=>{
+ const owned=data.skins.includes(i);
+ const equipped=data.equipped===i;
+ const card=document.createElement("div");
+ card.className="shop-card";
+ card.innerHTML=`
+ <div class="swatch" style="background:${s[1]};color:${s[1]}"></div>
+ <strong>${s[0]}</strong>
+ <p>🪙 ${s[2]}</p>
+ <button ${!owned&&data.coins<s[2]?"disabled":""}>
+ ${equipped?"EQUIPPED":owned?"EQUIP":"BUY"}
+ </button>`;
+ card.querySelector("button").onclick=()=>{
+  if(!owned){
+   if(data.coins<s[2])return toast("Not enough coins!");
+   data.coins-=s[2];
+   data.skins.push(i);
+   toast("✨ Skin unlocked!");
+  }
+  data.equipped=i;
+  save();renderShop();draw();
+ };
+ container.appendChild(card);
+ });
+}
+
+// ====================================
+// ACHIEVEMENTS
+// ====================================
+const achievements=[
+ ["first","🎯","First Point","Score your first point",1],
+ ["win1","🥇","First Victory","Win your first match",1],
+ ["win5","🏆","Rising Star","Win 5 matches",5],
+ ["win10","👑","Champion","Win 10 matches",10],
+ ["rich","💰","Coin Collector","Collect 500 coins",500],
+ ["level5","⭐","Level Five","Reach level 5",5],
+ ["skins5","💎","Fashion Player","Own 5 skins",5],
+ ["boss","🐉","Boss Slayer","Defeat the Boss",1],
+ ["played10","🎮","Arcade Addict","Play 10 matches",10],
+ ["daily7","🔥","Dedicated","Reach a 7-day streak",7]
+];
+
+function has(id){return data.achievements.includes(id)}
+
+function unlock(id){
+ if(has(id))return;
+ data.achievements.push(id);
+ data.coins+=25;
+ addXP(50);
+ toast("🏆 TROPHY UNLOCKED! +25 COINS");
+ save();
+}
+
+function checkAchievements(){
+ if(data.played>=1)unlock("first");
+ if(data.wins>=1)unlock("win1");
+ if(data.wins>=5)unlock("win5");
+ if(data.wins>=10)unlock("win10");
+ if(data.coins>=500)unlock("rich");
+ if(data.level>=5)unlock("level5");
+ if(data.skins.length>=5)unlock("skins5");
+ if(data.played>=10)unlock("played10");
+ if(data.streak>=7)unlock("daily7");
+}
+
+function renderTrophies(){
+ const el=document.getElementById("trophies");
+ el.innerHTML="";
+ achievements.forEach(a=>{
+ const earned=has(a[0]);
+ const card=document.createElement("div");
+ card.className="shop-card";
+ card.innerHTML=`
+ <div class="trophy">${earned?a[1]:"🔒"}</div>
+ <strong>${a[2]}</strong>
+ <p class="muted">${a[3]}</p>
+ <span class="badge">${earned?"UNLOCKED":"LOCKED"}</span>`;
+ el.appendChild(card);
+ });
+}
+
+// ====================================
+// DAILY REWARDS
+// ====================================
+function dayNumber(){
+ const d=new Date();
+ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+}
+
+function yesterday(){
+ const d=new Date();d.setDate(d.getDate()-1);
+ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+}
+
+function setupDaily(){
+ const today=dayNumber();
+ if(data.lastVisit!==today){
+  data.streak=data.lastVisit===yesterday()?data.streak+1:1;
+  data.lastVisit=today;
+  save();
+ }
+ const claimed=data.lastDaily===today;
+ document.getElementById("claim").disabled=claimed;
+ document.getElementById("dailyInfo").textContent=
+ claimed?"✅ You already collected today's reward!":
+ "Collect "+(20+Math.min(data.streak-1,6)*20)+" coins today!";
+}
+
+function claimDaily(){
+ const today=dayNumber();
+ if(data.lastDaily===today)return toast("Already claimed today!");
+ const reward=20+Math.min(data.streak-1,6)*20;
+ data.coins+=reward;
+ data.lastDaily=today;
+ addXP(20);
+ save();
+ setupDaily();
+ toast("🎁 You received "+reward+" coins!");
+ checkAchievements();
+}
+
+// ====================================
+// LEADERBOARD
+// ====================================
+function renderLeaderboard(){
+ const el=document.getElementById("ranking");
+ const scores=[...data.leaderboard].sort((a,b)=>b.score-a.score).slice(0,10);
+ el.innerHTML="";
+ if(!scores.length){
+ el.innerHTML="<p>No matches yet. Play to create a record!</p>";
+ return;
+ }
+ scores.forEach((s,i)=>{
+ const row=document.createElement("div");
+ row.className="stat";
+ row.style.margin="8px 0";
+ const name=document.createElement("strong");
+ name.textContent=(i+1)+". "+s.name;
+ const details=document.createElement("small");
+ details.textContent="Score: "+s.score+" | "+s.mode;
+ row.append(name,details);
+ el.appendChild(row);
+ });
+}
+
+// ====================================
+// PROFILE AND UI
+// ====================================
+function updateUI(){
+ const next=data.level*100;
+ const ids={
+ homeLevel:data.level,homeCoins:data.coins,homeWins:data.wins,
+ homeStreak:data.streak,coinsProfile:data.coins,
+ wins:data.wins,losses:data.losses,played:data.played,
+ best:data.best,skinsCount:data.skins.length,
+ level:data.level,xp:data.xp,nextXP:next,
+ streak:data.streak
+ };
+ for(const id in ids){
+ const el=document.getElementById(id);
+ if(el)el.textContent=ids[id];
+ }
+ document.getElementById("xpBar").style.width=(data.xp/next*100)+"%";
+ document.getElementById("rank").textContent=getRank();
+ document.getElementById("profileName").textContent="👤 "+data.name;
+ document.getElementById("shopCoins").textContent=data.coins;
+ document.getElementById("username").value=data.name;
+ document.getElementById("soundButton").textContent=
+ soundOn?"🔊 Sound ON":"🔇 Sound OFF";
+}
+
+function saveName(){
+ data.name=document.getElementById("username").value.trim()||"Player";
+ save();toast("Profile updated!");
+}
+
+// ====================================
+// SOUND SYSTEM
+// ====================================
+let soundOn=true;
+let audio=null;
+let musicTimer=null;
+
+function tone(freq=440,duration=.12,type="sine",volume=.08){
+ if(!soundOn)return;
+ try{
+ audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+ if(audio.state==="suspended")audio.resume();
+ const osc=audio.createOscillator();
+ const gain=audio.createGain();
+ osc.type=type;osc.frequency.value=freq;
+ gain.gain.setValueAtTime(volume,audio.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+ osc.connect(gain);gain.connect(audio.destination);
+ osc.start();osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+function toggleSound(){
+ soundOn=!soundOn;
+ if(!soundOn)stopMusic();
+ else if(musicWanted)startMusic();
+ updateUI();
+}
+
+let musicWanted=false;
+function startMusic(){
+ if(!soundOn)return;
+ stopMusic();
+ musicWanted=true;
+ const notes=[261.6,329.6,392,523.2,392,329.6];
+ let i=0;
+ musicTimer=setInterval(()=>{
+ tone(notes[i++%notes.length],.28,"triangle",.025);
+ },320);
+}
+function stopMusic(){
+ if(musicTimer)clearInterval(musicTimer);
+ musicTimer=null;
+}
+
+// ====================================
+// PONG GAME ENGINE
+// ====================================
+const canvas=document.getElementById("board");
+const ctx=canvas.getContext("2d");
+const W=850,H=425;
+
+let running=false,paused=false,animation=null;
+let score1=0,score2=0;
+let p1={y:165,h:95};
+let p2={y:165,h:95};
+let ball={x:425,y:212,vx:5,vy:2.5,r:9};
+let target=10;
+let lastHitter=1;
+let power=null;
+let powerTimer=0;
+let bossHealth=100;
+let bossActive=false;
+let particles=[];
+const keys={};
+
+function resetBall(direction){
+ ball.x=W/2;ball.y=H/2;
+ ball.vx=(direction||1)*5;
+ ball.vy=(Math.random()-.5)*5;
+}
+
+function updateScore(){
+ document.getElementById("p1").textContent=score1;
+ document.getElementById("p2").textContent=score2;
+ document.getElementById("bossHP").textContent=bossHealth;
+}
+
+function startGame(){
+ if(running)return;
+ if(score1>=target||score2>=target||bossHealth<=0)resetGame();
+ target=Number(document.getElementById("target").value);
+ bossActive=document.getElementById("mode").value==="boss";
+ if(bossActive)bossHealth=100;
+ running=true;paused=false;
+ document.getElementById("gameStatus").textContent="🔥 MATCH STARTED!";
+ startMusic();
+ if(!animation)frame();
+}
+
+function pauseGame(){
+ if(!running)return;
+ running=false;paused=true;
+ document.getElementById("gameStatus").textContent="⏸ PAUSED";
+ stopMusic();
+}
+
+function resetGame(){
+ running=false;paused=false;
+ score1=0;score2=0;
+ bossHealth=100;
+ power=null;powerTimer=0;
+ p1={y:165,h:95};p2={y:165,h:95};
+ resetBall(1);updateScore();
+ document.getElementById("gameStatus").textContent="Ready for another match!";
+ draw();
+}
+
+function endMatch(won){
+ running=false;stopMusic();
+ data.played++;
+ if(won){
+  data.wins++;
+  data.currentStreak++;
+  data.best=Math.max(data.best,data.currentStreak);
+  data.coins+=30;
+  addXP(100);
+  toast("🏆 VICTORY! +30 COINS +100 XP");
+ }else{
+  data.losses++;
+  data.currentStreak=0;
+  data.coins+=10;
+  addXP(30);
+  toast("Match complete! +10 COINS +30 XP");
+ }
+ data.leaderboard.push({
+ name:data.name,score:Math.max(score1,score2),
+ mode:document.getElementById("mode").value
+ });
+ data.leaderboard.sort((a,b)=>b.score-a.score);
+ data.leaderboard=data.leaderboard.slice(0,20);
+ checkAchievements();save();updateScore();
+ document.getElementById("gameStatus").textContent=
+ won?"🏆 YOU WIN!":"GAME OVER!";
+ tone(won?720:180,.5,"sawtooth");
+}
+
+function scorePoint(side){
+ if(side===1){
+  score1++;lastHitter=1;
+  tone(660,.15);
+ }else{
+  score2++;lastHitter=2;
+  tone(300,.15);
+ }
+ updateScore();
+
+ if(bossActive&&side===1){
+  bossHealth=Math.max(0,bossHealth-20);
+  if(bossHealth===0){
+   score1=target;
+   unlock("boss");
+   endMatch(true);return;
+  }
+ }
+ if(score1>=target||score2>=target){
+  endMatch(score1>=target);return;
+ }
+ resetBall(side===1?-1:1);
+}
+
+function spawnPower(){
+ if(power||Math.random()>.004)return;
+ const types=["big","slow","fast","shield"];
+ const type=types[Math.floor(Math.random()*types.length)];
+ power={x:W/2,y:60+Math.random()*300,type};
+}
+
+function applyPower(){
+ if(!power)return;
+ const who=lastHitter;
+ if(power.type==="big"){
+  (who===1?p1:p2).h=145;
+ }else if(power.type==="slow"){
+  ball.vx*=.65;ball.vy*=.65;
+ }else if(power.type==="fast"){
+  ball.vx*=1.4;ball.vy*=1.4;
+ }else{
+  (who===1?p1:p2).shield=1;
+ }
+ document.getElementById("powerStatus").textContent=
+ power.type.toUpperCase()+" ACTIVE!";
+ power=null;powerTimer=600;
+ tone(900,.3,"triangle");
+}
+
+function update(){
+ if(!running)return;
+ const mode=document.getElementById("mode").value;
+ if(keys["w"])p1.y-=7;
+ if(keys["s"])p1.y+=7;
+
+ if(mode==="two"){
+  if(keys["ArrowUp"])p2.y-=7;
+  if(keys["ArrowDown"])p2.y+=7;
+ }else{
+  const diff=document.getElementById("difficulty").value;
+  const skill={easy:.045,normal:.075,hard:.12,expert:.18}[diff];
+  const aim=ball.y-p2.h/2;
+  const error=(Math.random()-.5)*(diff==="easy"?90:30);
+  const bossBoost=mode==="boss"?1.35:1;
+  p2.y+=(aim+error-p2.y)*skill*bossBoost;
+  if(mode==="boss")p2.h=145;
+  else p2.h=95;
+ }
+
+ p1.y=Math.max(0,Math.min(H-p1.h,p1.y));
+ p2.y=Math.max(0,Math.min(H-p2.h,p2.y));
+
+ ball.x+=ball.vx;ball.y+=ball.vy;
+
+ if(ball.y<ball.r||ball.y>H-ball.r){
+  ball.vy*=-1;tone(240,.06,"sine",.025);
+ }
+ if(ball.vx<0&&ball.x<37&&ball.x>15&&
+ ball.y>p1.y-5&&ball.y<p1.y+p1.h+5){
+  ball.vx=Math.abs(ball.vx)*1.04;
+  ball.vy+=(ball.y-(p1.y+p1.h/2))*.07;
+  lastHitter=1;tone(520,.08);
+ }
+ if(ball.vx>0&&ball.x>W-37&&ball.x<W-15&&
+ ball.y>p2.y-5&&ball.y<p2.y+p2.h+5){
+  ball.vx=-Math.abs(ball.vx)*1.04;
+  ball.vy+=(ball.y-(p2.y+p2.h/2))*.07;
+  lastHitter=2;tone(520,.08);
+ }
+
+ if(ball.x<0)scorePoint(2);
+ if(ball.x>W)scorePoint(1);
+
+ spawnPower();
+ if(power&&Math.hypot(ball.x-power.x,ball.y-power.y)<24)applyPower();
+
+ if(powerTimer>0){
+  powerTimer--;
+  if(powerTimer===0){
+   p1.h=95;p2.h=95;
+   if(p2.shield)p2.shield=0;
+   if(p1.shield)p1.shield=0;
+   document.getElementById("powerStatus").textContent="Waiting...";
+  }
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const skin=skinData[data.equipped]||skinData[0];
+ const color=skin[1];
+
+ const bg=ctx.createLinearGradient(0,0,W,H);
+ bg.addColorStop(0,"#10102b");
+ bg.addColorStop(1,"#190b32");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+ ctx.setLineDash([10,14]);
+ ctx.strokeStyle="#ffffff40";ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+ ctx.setLineDash([]);
+
+ ctx.shadowBlur=20;ctx.shadowColor=color;
+ ctx.fillStyle=color;
+ ctx.fillRect(20,p1.y,13,p1.h);
+ ctx.fillRect(W-33,p2.y,13,p2.h);
+
+ if(p1.shield||p2.shield){
+  ctx.strokeStyle="#00eaff";ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(26,p1.y+p1.h/2,65,-1.2,1.2);ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+
+ if(power){
+  const colors={big:"#00eaff",slow:"#a855ff",fast:"#ff4c33",shield:"#ffe000"};
+  ctx.fillStyle=colors[power.type];
+  ctx.shadowBlur=20;ctx.shadowColor=colors[power.type];
+  ctx.beginPath();ctx.arc(power.x,power.y,13,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#fff";ctx.font="bold 13px Arial";
+  ctx.textAlign="center";ctx.fillText("?",power.x,power.y+5);
+ }
+
+ ctx.fillStyle=color;ctx.shadowBlur=25;ctx.shadowColor=color;
+ ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;
+
+ if(bossActive){
+  ctx.fillStyle="#ff334c";
+  ctx.fillRect(W-10,5,5,H-10);
+ }
+}
+
+function frame(){
+ if(running)update();
+ draw();
+ animation=requestAnimationFrame(frame);
+}
+
+document.addEventListener("keydown",e=>{
+ keys[e.key]=true;
+ if(["ArrowUp","ArrowDown"," "].includes(e.key))e.preventDefault();
+ if(e.key===" "&&document.getElementById("game").classList.contains("active")){
+  if(running)pauseGame();else startGame();
+ }
+});
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+// ====================================
+// INITIALIZE
+// ====================================
+setupDaily();
+updateUI();
+renderShop();
+renderTrophies();
+renderLeaderboard();
+resetBall(1);
+draw();
+</script>
+</body>
+</html>

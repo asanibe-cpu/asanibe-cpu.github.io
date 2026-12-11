@@ -1,1 +1,561 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON SNAKE - Cyber Arena</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #080817;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 20px 10px;
+}
+
+h1 {
+    color: #00f7ff;
+    letter-spacing: 4px;
+    text-shadow: 0 0 15px #00f7ff;
+}
+
+.subtitle {
+    color: #9999bb;
+    font-size: 13px;
+    letter-spacing: 2px;
+}
+
+.game {
+    width: 100%;
+    max-width: 440px;
+    margin: 20px auto;
+    padding: 15px;
+    background: #11112a;
+    border: 1px solid #6633ff;
+    border-radius: 18px;
+    box-shadow: 0 0 30px #4422aa55;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 15px;
+    color: #00f7ff;
+    font-size: 17px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #050510;
+    border: 2px solid #00f7ff;
+    box-shadow: 0 0 20px #00f7ff55;
+    border-radius: 5px;
+}
+
+button {
+    background: #792cff;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 7px 3px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #00cfff;
+    color: black;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(3, 55px);
+    justify-content: center;
+    gap: 7px;
+    margin-top: 15px;
+}
+
+.controls button {
+    margin: 0;
+    height: 48px;
+    font-size: 20px;
+    touch-action: none;
+}
+
+.info {
+    color: #9999bb;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+#status {
+    color: #ff44cc;
+    min-height: 20px;
+    font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>⚡ NEON SNAKE ⚡</h1>
+<div class="subtitle">WELCOME TO THE CYBER ARENA</div>
+
+<div class="game">
+
+    <div class="stats">
+        <span>SCORE: <b id="score">0</b></span>
+        <span>BEST: <b id="best">0</b></span>
+    </div>
+
+    <canvas id="canvas" width="400" height="400"></canvas>
+
+    <div id="status">PRESS START TO PLAY</div>
+
+    <button id="startBtn">START GAME</button>
+    <button id="pauseBtn" disabled>PAUSE</button>
+    <button id="boostBtn" disabled>⚡ BOOST</button>
+
+    <div class="controls">
+        <span></span>
+        <button data-dir="UP">▲</button>
+        <span></span>
+
+        <button data-dir="LEFT">◀</button>
+        <button data-dir="DOWN">▼</button>
+        <button data-dir="RIGHT">▶</button>
+    </div>
+
+    <p class="info">
+        Arrow keys / WASD to move<br>
+        Collect pink energy orbs to earn points.<br>
+        Use BOOST to move faster!
+    </p>
+
+</div>
+
+<script>
+"use strict";
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const SIZE = 20;
+const CELLS = 20;
+const WIDTH = SIZE * CELLS;
+
+const scoreElement = document.getElementById("score");
+const bestElement = document.getElementById("best");
+const statusElement = document.getElementById("status");
+
+const startBtn = document.getElementById("startBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const boostBtn = document.getElementById("boostBtn");
+
+let snake = [];
+let food = {x: 5, y: 5};
+
+let direction = "RIGHT";
+let nextDirection = "RIGHT";
+
+let score = 0;
+let best = 0;
+
+let state = "ready";
+let boostUntil = 0;
+let boostCooldown = 0;
+
+let lastMove = 0;
+let animationId = null;
+
+const directions = {
+    UP: {x: 0, y: -1},
+    DOWN: {x: 0, y: 1},
+    LEFT: {x: -1, y: 0},
+    RIGHT: {x: 1, y: 0}
+};
+
+try {
+    best = Number(localStorage.getItem("neonSnakeBest")) || 0;
+} catch (error) {
+    best = 0;
+}
+
+bestElement.textContent = best;
+
+function randomFood() {
+    const empty = [];
+
+    for (let y = 0; y < CELLS; y++) {
+        for (let x = 0; x < CELLS; x++) {
+            if (!snake.some(part => part.x === x && part.y === y)) {
+                empty.push({x, y});
+            }
+        }
+    }
+
+    if (empty.length === 0) {
+        winGame();
+        return;
+    }
+
+    food = empty[Math.floor(Math.random() * empty.length)];
+}
+
+function startGame() {
+    snake = [
+        {x: 10, y: 10},
+        {x: 9, y: 10},
+        {x: 8, y: 10}
+    ];
+
+    direction = "RIGHT";
+    nextDirection = "RIGHT";
+
+    score = 0;
+    boostUntil = 0;
+    boostCooldown = 0;
+
+    scoreElement.textContent = score;
+
+    randomFood();
+
+    state = "playing";
+    lastMove = performance.now();
+
+    startBtn.textContent = "RESTART";
+    pauseBtn.textContent = "PAUSE";
+    pauseBtn.disabled = false;
+    boostBtn.disabled = false;
+
+    statusElement.textContent = "COLLECT THE ENERGY ORBS!";
+
+    if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+    }
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function setDirection(newDirection) {
+    if (state !== "playing") return;
+
+    const current = directions[direction];
+    const next = directions[newDirection];
+
+    if (!next) return;
+
+    // Prevent 180-degree turns.
+    if (current.x + next.x === 0 &&
+        current.y + next.y === 0) {
+        return;
+    }
+
+    nextDirection = newDirection;
+}
+
+function getSpeed() {
+    const normalSpeed = Math.max(65, 140 - score * 2);
+
+    if (performance.now() < boostUntil) {
+        return Math.max(40, normalSpeed / 2);
+    }
+
+    return normalSpeed;
+}
+
+function moveSnake() {
+    direction = nextDirection;
+
+    const vector = directions[direction];
+
+    const head = {
+        x: snake[0].x + vector.x,
+        y: snake[0].y + vector.y
+    };
+
+    const eating = head.x === food.x && head.y === food.y;
+
+    // Wall collision.
+    if (
+        head.x < 0 || head.y < 0 ||
+        head.x >= CELLS || head.y >= CELLS
+    ) {
+        endGame();
+        return;
+    }
+
+    // Allow the snake to move into its old tail position
+    // if it is not growing on this move.
+    const body = eating ? snake : snake.slice(0, -1);
+
+    if (body.some(part =>
+        part.x === head.x && part.y === head.y
+    )) {
+        endGame();
+        return;
+    }
+
+    snake.unshift(head);
+
+    if (eating) {
+        score += 10;
+
+        scoreElement.textContent = score;
+
+        if (score > best) {
+            best = score;
+            bestElement.textContent = best;
+
+            try {
+                localStorage.setItem("neonSnakeBest", best);
+            } catch (error) {
+                // Game remains playable if storage is unavailable.
+            }
+        }
+
+        randomFood();
+    } else {
+        snake.pop();
+    }
+}
+
+function draw() {
+    ctx.fillStyle = "#050510";
+    ctx.fillRect(0, 0, WIDTH, WIDTH);
+
+    // Background grid.
+    ctx.strokeStyle = "#15152c";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= WIDTH; i += SIZE) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, WIDTH);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(WIDTH, i);
+        ctx.stroke();
+    }
+
+    // Food glow.
+    ctx.save();
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#ff00cc";
+    ctx.fillStyle = "#ff33cc";
+
+    ctx.beginPath();
+    ctx.arc(
+        food.x * SIZE + SIZE / 2,
+        food.y * SIZE + SIZE / 2,
+        8,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.restore();
+
+    // Snake body.
+    snake.forEach((part, index) => {
+        ctx.save();
+
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = index === 0 ? "#00f7ff" : "#8844ff";
+
+        ctx.fillStyle = index === 0 ? "#00f7ff" : "#8844ff";
+
+        ctx.beginPath();
+        ctx.roundRect(
+            part.x * SIZE + 2,
+            part.y * SIZE + 2,
+            SIZE - 4,
+            SIZE - 4,
+            5
+        );
+
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Eyes on the head.
+    const head = snake[0];
+
+    if (head) {
+        ctx.fillStyle = "#ffffff";
+
+        const eyeX = head.x * SIZE;
+        const eyeY = head.y * SIZE;
+
+        if (direction === "RIGHT" || direction === "LEFT") {
+            const x = direction === "RIGHT" ? eyeX + 14 : eyeX + 5;
+            ctx.fillRect(x, eyeY + 5, 3, 3);
+            ctx.fillRect(x, eyeY + 12, 3, 3);
+        } else {
+            const y = direction === "DOWN" ? eyeY + 14 : eyeY + 5;
+            ctx.fillRect(eyeX + 5, y, 3, 3);
+            ctx.fillRect(eyeX + 12, y, 3, 3);
+        }
+    }
+}
+
+function endGame() {
+    state = "over";
+    boostUntil = 0;
+
+    pauseBtn.disabled = true;
+    boostBtn.disabled = true;
+
+    statusElement.textContent = "GAME OVER! SCORE: " + score;
+
+    draw();
+
+    ctx.save();
+    ctx.fillStyle = "rgba(5,5,16,0.8)";
+    ctx.fillRect(0, 0, WIDTH, WIDTH);
+
+    ctx.textAlign = "center";
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#ff3366";
+
+    ctx.fillStyle = "#ff3366";
+    ctx.font = "bold 36px Arial";
+    ctx.fillText("GAME OVER", 200, 185);
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText("SCORE: " + score, 200, 225);
+
+    ctx.font = "14px Arial";
+    ctx.fillText("PRESS RESTART TO PLAY AGAIN", 200, 260);
+    ctx.restore();
+}
+
+function winGame() {
+    state = "won";
+
+    pauseBtn.disabled = true;
+    boostBtn.disabled = true;
+
+    statusElement.textContent = "YOU CLEARED THE CYBER ARENA!";
+
+    draw();
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 27px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("YOU WIN!", 200, 190);
+}
+
+function togglePause() {
+    if (state === "playing") {
+        state = "paused";
+        pauseBtn.textContent = "RESUME";
+        statusElement.textContent = "GAME PAUSED";
+    } else if (state === "paused") {
+        state = "playing";
+        pauseBtn.textContent = "PAUSE";
+        statusElement.textContent = "COLLECT THE ENERGY ORBS!";
+        lastMove = performance.now();
+        animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+function useBoost() {
+    if (state !== "playing") return;
+
+    const now = performance.now();
+
+    if (now < boostCooldown) return;
+
+    boostUntil = now + 1200;
+    boostCooldown = now + 5000;
+
+    statusElement.textContent = "⚡ SPEED BOOST ACTIVATED!";
+}
+
+function gameLoop(timestamp) {
+    if (state !== "playing") return;
+
+    if (timestamp - lastMove >= getSpeed()) {
+        moveSnake();
+        lastMove = timestamp;
+    }
+
+    draw();
+
+    if (state === "playing") {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+// Keyboard controls.
+document.addEventListener("keydown", event => {
+    const keys = {
+        ArrowUp: "UP",
+        ArrowDown: "DOWN",
+        ArrowLeft: "LEFT",
+        ArrowRight: "RIGHT",
+        w: "UP", W: "UP",
+        s: "DOWN", S: "DOWN",
+        a: "LEFT", A: "LEFT",
+        d: "RIGHT", D: "RIGHT"
+    };
+
+    const newDirection = keys[event.key];
+
+    if (newDirection) {
+        event.preventDefault();
+        setDirection(newDirection);
+    }
+
+    if (event.code === "Space") {
+        event.preventDefault();
+        if (state === "paused") {
+            togglePause();
+        }
+    }
+});
+
+// Mobile directional buttons.
+document.querySelectorAll("[data-dir]").forEach(button => {
+    button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        setDirection(button.dataset.dir);
+    });
+});
+
+// Buttons.
+startBtn.addEventListener("click", startGame);
+pauseBtn.addEventListener("click", togglePause);
+boostBtn.addEventListener("click", useBoost);
+
+// Initial screen.
+draw();
+
+</script>
+
+</body>
+</html>
+

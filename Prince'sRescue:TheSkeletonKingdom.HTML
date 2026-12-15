@@ -4,565 +4,391 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Prince's Rescue</title>
-
+<title>Prince's Rescue: The Skeleton Kingdom</title>
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: #171323;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-}
-
-h1 { color: gold; }
-
-.screen { display: none; padding: 20px; }
-.active { display: block; }
-
-button {
-  background: #d49b32;
-  color: #211509;
-  border: 2px solid #ffe19a;
-  border-radius: 8px;
-  padding: 12px 18px;
-  margin: 5px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button:hover { background: #f5c65e; }
-
-#gameCanvas {
-  display: block;
-  width: 100%;
-  max-width: 800px;
-  height: auto;
-  margin: 12px auto;
-  border: 4px solid gold;
-  background: #29213d;
-  touch-action: none;
-}
-
-.stats {
-  font-size: 18px;
-  margin: 10px;
-}
-
-.controls button {
-  min-width: 65px;
-  font-size: 20px;
-  touch-action: none;
-  user-select: none;
-}
-
-#shop { margin: 12px; }
-
+*{box-sizing:border-box}
+body{margin:0;background:#100d20;color:white;font-family:Arial;text-align:center}
+.screen{display:none;min-height:100vh;padding:20px 10px}
+.active{display:block}
+h1{color:#ffd45c;text-shadow:0 0 15px #e29b27}
+h2{color:#eacb8a}
+button{background:linear-gradient(#ffd36c,#bd7924);border:2px solid #ffe9a6;border-radius:10px;padding:12px 17px;margin:5px;color:#241509;font-weight:bold;font-size:15px;cursor:pointer}
+button:active{transform:scale(.95)}
+.panel{max-width:650px;margin:35px auto;background:#251c3b;border:2px solid #b78a40;border-radius:18px;padding:25px}
+.hero{font-size:65px;margin:20px}
+#gameCanvas{width:100%;max-width:950px;height:auto;border:4px solid #d9a83e;border-radius:10px;background:#201a36;touch-action:none}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px}
+.stat{background:#2b2341;border:1px solid #806b91;padding:9px;border-radius:8px}
+.bar{height:12px;width:120px;background:#54232b;margin:5px auto;border-radius:10px;overflow:hidden}
+#healthBar{height:100%;background:#42dc67;width:100%}
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:10px}
+.controls button{min-width:60px;min-height:50px;font-size:18px;touch-action:none;user-select:none}
+.shop{max-width:950px;margin:15px auto;background:#251c3b;padding:12px;border-radius:12px}
+#message{color:#ffdf7c;min-height:25px;font-weight:bold}
+.small{color:#b9b0c9;font-size:13px}
+@media(max-width:550px){.panel{padding:12px;margin:10px auto}.stats{font-size:12px}.controls button{min-width:53px;padding:9px}}
 </style>
 </head>
-
 <body>
 
-<!-- MAIN MENU -->
 <div id="menu" class="screen active">
-  <h1>👑 PRINCE'S RESCUE 👑</h1>
-  <h2>Save the Princess from the Skeleton Kingdom!</h2>
-  <p>Defeat skeletons, collect coins, and rescue the princess.</p>
-  <button onclick="startGame()">START GAME</button>
-  <h3>How to play</h3>
-  <p>← → or A/D = Move</p>
-  <p>↑ or W or SPACE = Jump</p>
-  <p>J = Attack</p>
+<div class="panel">
+<div class="hero">👑⚔️🏰</div>
+<h1>PRINCE'S RESCUE</h1>
+<h2>THE SKELETON KINGDOM</h2>
+<p>The Skeleton King has kidnapped the princess and taken her to his dark castle.</p>
+<p>Fight through the kingdom, collect treasure, upgrade your equipment and defeat the evil king!</p>
+<button onclick="startGame()">⚔️ START ADVENTURE</button>
+<h3>📜 HOW TO PLAY</h3>
+<p>⬅️ ➡️ Move</p>
+<p>⬆️ Jump</p>
+<p>⚔️ Attack</p>
+<p>🪙 Collect coins and purchase upgrades</p>
+<p class="small">Keyboard: A/D or arrows, SPACE to jump, J to attack, P to pause.</p>
+<h3>🏆 Best Score: <span id="best">0</span></h3>
+</div>
 </div>
 
-<!-- GAME -->
-<div id="gameScreen" class="screen">
-  <h1>⚔️ Skeleton Kingdom</h1>
-
-  <div class="stats">
-    ❤️ Health: <span id="health">100</span>
-    &nbsp; | &nbsp;
-    🪙 Coins: <span id="coins">0</span>
-    &nbsp; | &nbsp;
-    💀 Skeletons: <span id="kills">0</span>/4
-  </div>
-
-  <canvas id="gameCanvas" width="800" height="400"></canvas>
-
-  <div class="controls">
-    <button id="left">⬅️</button>
-    <button id="right">➡️</button>
-    <button id="jump">⬆️ JUMP</button>
-    <button id="attack">⚔️ ATTACK</button>
-  </div>
-
-  <div id="shop">
-    <h3>🏪 Upgrade Shop</h3>
-    <button onclick="upgradeWeapon()">⚔️ Weapon (30 coins)</button>
-    <button onclick="upgradeArmor()">🛡️ Armor (30 coins)</button>
-    <button onclick="heal()">❤️ Heal (15 coins)</button>
-  </div>
-
-  <button onclick="showScreen('menu')">MAIN MENU</button>
+<div id="game" class="screen">
+<h1>⚔️ SKELETON KINGDOM</h1>
+<div class="stats">
+<div class="stat">❤️ Health: <span id="health">100</span><div class="bar"><div id="healthBar"></div></div></div>
+<div class="stat">🪙 Coins: <span id="coins">0</span></div>
+<div class="stat">💀 Kills: <span id="kills">0</span></div>
+<div class="stat">🏰 Level: <span id="level">1</span>/3</div>
+</div>
+<canvas id="gameCanvas" width="950" height="450"></canvas>
+<div id="message">Defeat the skeleton army!</div>
+<div class="controls">
+<button id="left">⬅️</button>
+<button id="right">➡️</button>
+<button id="jump">⬆️ JUMP</button>
+<button id="attack">⚔️ ATTACK</button>
+<button onclick="pauseGame()">⏸️ PAUSE</button>
+</div>
+<div class="shop">
+<h3>🏪 ROYAL UPGRADE SHOP</h3>
+<button onclick="upgrade('weapon')">⚔️ Weapon - 30 coins</button>
+<button onclick="upgrade('armor')">🛡️ Armor - 30 coins</button>
+<button onclick="upgrade('heal')">❤️ Heal - 15 coins</button>
+<button onclick="upgrade('speed')">👟 Speed - 25 coins</button>
+</div>
+<button onclick="backToMenu()">🏰 MAIN MENU</button>
 </div>
 
-<!-- GAME OVER -->
-<div id="gameOver" class="screen">
-  <h1>💀 YOU HAVE FALLEN! 💀</h1>
-  <p>The skeleton army has defeated the prince.</p>
-  <p>The princess is still trapped in her cage!</p>
-  <h2>🪙 Coins: <span id="finalCoins">0</span></h2>
-  <button onclick="startGame()">⚔️ TRY AGAIN</button>
-  <button onclick="showScreen('menu')">🏰 MAIN MENU</button>
+<div id="over" class="screen">
+<div class="panel">
+<div class="hero">💀</div>
+<h1>GAME OVER</h1>
+<h2>The prince has fallen!</h2>
+<p>The princess is still trapped in the Skeleton Kingdom.</p>
+<h3>Coins: <span id="endCoins">0</span></h3>
+<h3>Enemies defeated: <span id="endKills">0</span></h3>
+<button onclick="startGame()">🔄 TRY AGAIN</button>
+<button onclick="backToMenu()">MAIN MENU</button>
+</div>
 </div>
 
-<!-- VICTORY -->
-<div id="winScreen" class="screen">
-  <h1>👑 YOU WIN! 👑</h1>
-  <h2>🎉 The Princess Has Been Rescued!</h2>
-  <p>The prince defeated the skeleton army and unlocked the cage!</p>
-  <button onclick="startGame()">PLAY AGAIN</button>
-  <button onclick="showScreen('menu')">MAIN MENU</button>
+<div id="victory" class="screen">
+<div class="panel">
+<div class="hero">👑💖🏰</div>
+<h1>YOU WIN!</h1>
+<h2>THE PRINCESS HAS BEEN RESCUED!</h2>
+<p>The Skeleton King has been defeated!</p>
+<p>Peace has returned to the kingdom!</p>
+<h2>🏆 Score: <span id="score">0</span></h2>
+<h3>🪙 Coins: <span id="winCoins">0</span></h3>
+<button onclick="startGame()">PLAY AGAIN</button>
+<button onclick="backToMenu()">MAIN MENU</button>
+</div>
 </div>
 
 <script>
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+const W=950,H=450,G=370;
+let player,enemies,coins,kills,level,weapon,armor,speedUpgrade;
+let running=false,paused=false,raf=null,last=0;
+let keys={},facing=1,attackTimer=0,attackCooldown=0;
+let particles=[],message="",messageTime=0,shake=0,bossDead=false;
+let best=Number(localStorage.getItem("princeBest")||0);
+document.getElementById("best").textContent=best;
 
-let player, enemies, coins, kills;
-let gameRunning = false;
-let keys = {};
-let lastTime = 0;
-let animationId = null;
-let weaponDamage = 1;
-let armor = 0;
-let attackCooldown = 0;
-let facing = 1;
-let message = "";
-
-const ground = 345;
-
-function showScreen(id) {
-  gameRunning = false;
-  Object.values(keys).forEach(() => {});
-  document.querySelectorAll(".screen").forEach(s => {
-    s.classList.remove("active");
-  });
-  document.getElementById(id).classList.add("active");
+function screen(id){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
 }
-
-function startGame() {
-  showScreen("gameScreen");
-
-  player = {
-    x: 55, y: ground - 55,
-    w: 35, h: 55,
-    vx: 0, vy: 0,
-    health: 100,
-    onGround: true,
-    invincible: 0
-  };
-
-  coins = 0;
-  kills = 0;
-  weaponDamage = 1;
-  armor = 0;
-  attackCooldown = 0;
-  facing = 1;
-  message = "";
-
-  enemies = [];
-
-  for (let i = 0; i < 4; i++) {
-    enemies.push({
-      x: 300 + i * 145,
-      y: ground - 45,
-      w: 32,
-      h: 45,
-      health: 2,
-      cooldown: 0,
-      alive: true
-    });
+function say(t){message=t;messageTime=2.5;document.getElementById("message").textContent=t}
+function startGame(){
+ if(raf)cancelAnimationFrame(raf);
+ screen("game");
+ player={x:50,y:G-58,w:35,h:58,vx:0,vy:0,hp:100,max:100,ground:true,inv:0};
+ coins=0;kills=0;level=1;weapon=1;armor=0;speedUpgrade=0;
+ keys={};particles=[];facing=1;attackTimer=0;attackCooldown=0;
+ bossDead=false;paused=false;shake=0;last=0;
+ spawnLevel();updateStats();running=true;
+ say("Your adventure begins!");
+ raf=requestAnimationFrame(loop);
+}
+function spawnLevel(){
+ enemies=[];bossDead=false;
+ player.x=45;player.y=G-player.h;player.vy=0;player.inv=1;
+ if(level===1){
+  say("LEVEL 1: THE HAUNTED FOREST");
+  for(let i=0;i<4;i++)spawnEnemy(280+i*155,"skeleton");
+ }else if(level===2){
+  say("LEVEL 2: THE DARK DUNGEON");
+  for(let i=0;i<5;i++)spawnEnemy(250+i*125,"skeleton");
+  spawnEnemy(830,"guard");
+ }else{
+  say("FINAL LEVEL: THE SKELETON KING!");
+  spawnEnemy(700,"king");
+ }
+}
+function spawnEnemy(x,type){
+ let king=type==="king";
+ let hp=king?22:type==="guard"?5:3;
+ enemies.push({x,y:G-(king?105:48),w:king?68:35,h:king?105:48,hp,max:hp,speed:king?85:type==="guard"?85:65,damage:king?20:12,cool:1,alive:true,type,flash:0});
+}
+function updateStats(){
+ document.getElementById("health").textContent=Math.max(0,Math.ceil(player.hp));
+ document.getElementById("coins").textContent=coins;
+ document.getElementById("kills").textContent=kills;
+ document.getElementById("level").textContent=level;
+ document.getElementById("healthBar").style.width=Math.max(0,player.hp/player.max*100)+"%";
+}
+function upgrade(type){
+ if(!running||paused)return;
+ let cost={weapon:30,armor:30,heal:15,speed:25}[type];
+ if(coins<cost){say("Not enough coins!");return}
+ if(type==="heal"&&player.hp>=100){say("Your health is already full!");return}
+ coins-=cost;
+ if(type==="weapon")weapon++;
+ if(type==="armor")armor++;
+ if(type==="speed")speedUpgrade++;
+ if(type==="heal")player.hp=Math.min(100,player.hp+35);
+ say({weapon:"Sword upgraded!",armor:"Armor strengthened!",speed:"You are faster!",heal:"Health restored!"}[type]);
+ updateStats();
+}
+function jump(){
+ if(running&&!paused&&player.ground){player.vy=-540;player.ground=false}
+}
+function attack(){
+ if(!running||paused||attackCooldown>0)return;
+ attackCooldown=.42;attackTimer=.22;
+ let hit=false;
+ enemies.forEach(e=>{
+  if(!e.alive)return;
+  let dx=e.x+e.w/2-(player.x+player.w/2);
+  if(Math.abs(dx)<(e.type==="king"?105:82)&&
+     (dx===0||Math.sign(dx)===facing)&&
+     Math.abs((e.y+e.h/2)-(player.y+player.h/2))<105){
+   e.hp-=weapon;e.flash=.15;e.x+=facing*12;hit=true;shake=4;
+   burst(e.x+e.w/2,e.y+20,"#ffe18a",9);
+   if(e.hp<=0){
+    e.alive=false;kills++;
+    let reward=e.type==="king"?100:10;
+    coins+=reward;
+    say(e.type==="king"?"THE SKELETON KING IS DEFEATED! +100 COINS":"Skeleton defeated! +"+reward+" coins!");
+    if(e.type==="king")bossDead=true;
+    burst(e.x+e.w/2,e.y+20,"gold",20);
+   }else say("Direct hit!");
   }
-
-  updateStats();
-  gameRunning = true;
-  lastTime = 0;
-
-  if (animationId !== null) cancelAnimationFrame(animationId);
-  animationId = requestAnimationFrame(loop);
+ });
+ if(!hit)say("Sword missed!");
+ updateStats();
 }
-
-function updateStats() {
-  document.getElementById("health").textContent =
-    Math.max(0, player.health);
-
-  document.getElementById("coins").textContent = coins;
-  document.getElementById("kills").textContent = kills;
-}
-
-function finishGame(win) {
-  if (!gameRunning) return;
-  gameRunning = false;
-
-  if (win) {
-    showScreen("winScreen");
-  } else {
-    document.getElementById("finalCoins").textContent = coins;
-    showScreen("gameOver");
-  }
-}
-
-function upgradeWeapon() {
-  if (!gameRunning) return;
-  if (coins >= 30) {
-    coins -= 30;
-    weaponDamage++;
-    updateStats();
-    message = "Weapon upgraded!";
-  } else {
-    message = "You need 30 coins!";
-  }
-}
-
-function upgradeArmor() {
-  if (!gameRunning) return;
-  if (coins >= 30) {
-    coins -= 30;
-    armor++;
-    updateStats();
-    message = "Armor upgraded!";
-  } else {
-    message = "You need 30 coins!";
-  }
-}
-
-function heal() {
-  if (!gameRunning) return;
-  if (coins >= 15 && player.health < 100) {
-    coins -= 15;
-    player.health = Math.min(100, player.health + 30);
-    updateStats();
-    message = "Health restored!";
-  } else {
-    message = "Not enough coins or health is full!";
-  }
-}
-
-function attack() {
-  if (!gameRunning || attackCooldown > 0) return;
-
-  attackCooldown = 0.35;
-  let hit = false;
-
-  enemies.forEach(enemy => {
-    if (!enemy.alive) return;
-
-    const distance = enemy.x - (player.x + player.w / 2);
-
-    if (Math.abs(distance) < 75 &&
-        (distance === 0 || Math.sign(distance) === facing)) {
-      enemy.health -= weaponDamage;
-      hit = true;
-
-      if (enemy.health <= 0) {
-        enemy.alive = false;
-        coins += 10;
-        kills++;
-        message = "Skeleton defeated! +10 coins";
-      } else {
-        message = "Skeleton hit!";
-      }
-    }
-  });
-
-  if (!hit) message = "Your sword missed!";
-
-  updateStats();
-
-  if (kills === 4) {
-    message = "All skeletons defeated! Find the princess!";
-  }
-}
-
-function bindHold(id, key) {
-  const button = document.getElementById(id);
-
-  button.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    keys[key] = true;
-    button.setPointerCapture(e.pointerId);
-  });
-
-  const release = e => {
-    e.preventDefault();
-    keys[key] = false;
-  };
-
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", () => {
-    keys[key] = false;
-  });
-}
-
-bindHold("left", "left");
-bindHold("right", "right");
-
-document.getElementById("jump").addEventListener("pointerdown", e => {
-  e.preventDefault();
-  jump();
+document.addEventListener("keydown",e=>{
+ let k=e.key.toLowerCase();
+ if(["arrowleft","arrowright","arrowup"," "].includes(k))e.preventDefault();
+ keys[k]=true;
+ if(!e.repeat){
+  if(k===" "||k==="w"||k==="arrowup")jump();
+  if(k==="j")attack();
+  if(k==="p"||k==="escape")pauseGame();
+ }
 });
-
-document.getElementById("attack").addEventListener("pointerdown", e => {
-  e.preventDefault();
-  attack();
-});
-
-function jump() {
-  if (gameRunning && player.onGround) {
-    player.vy = -520;
-    player.onGround = false;
-  }
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function hold(id,k){
+ let b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
+ function release(e){e.preventDefault();keys[k]=false}
+ b.addEventListener("pointerup",release);
+ b.addEventListener("pointercancel",release);
+ b.addEventListener("lostpointercapture",()=>keys[k]=false);
 }
-
-document.addEventListener("keydown", e => {
-  const key = e.key.toLowerCase();
-
-  if (["arrowleft", "arrowright", "arrowup", " "].includes(key)) {
-    e.preventDefault();
-  }
-
-  keys[key] = true;
-
-  if (!e.repeat) {
-    if (key === " " || key === "w" || key === "arrowup") jump();
-    if (key === "j") attack();
-  }
-});
-
-document.addEventListener("keyup", e => {
-  keys[e.key.toLowerCase()] = false;
-});
-
-function drawBackground() {
-  // Sky
-  ctx.fillStyle = "#29213d";
-  ctx.fillRect(0, 0, 800, 400);
-
-  // Moon
-  ctx.fillStyle = "#f5dca0";
-  ctx.beginPath();
-  ctx.arc(690, 65, 32, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Castle towers
-  ctx.fillStyle = "#171323";
-  ctx.fillRect(0, 120, 100, 225);
-  ctx.fillRect(130, 160, 100, 185);
-  ctx.fillRect(670, 120, 130, 225);
-
-  ctx.fillStyle = "#52405c";
-  ctx.fillRect(20, 80, 60, 40);
-  ctx.fillRect(690, 75, 90, 45);
-
-  // Windows
-  ctx.fillStyle = "#ffbb55";
-  ctx.fillRect(40, 155, 18, 35);
-  ctx.fillRect(700, 155, 18, 35);
-
-  // Ground
-  ctx.fillStyle = "#59452f";
-  ctx.fillRect(0, ground, 800, 55);
-
-  ctx.fillStyle = "#92704b";
-  ctx.fillRect(0, ground, 800, 8);
+hold("left","left");hold("right","right");
+document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack()});
+function pauseGame(){
+ if(!running)return;
+ paused=!paused;
+ say(paused?"GAME PAUSED":"GAME RESUMED");
+ last=0;
 }
-
-function drawPlayer() {
-  ctx.save();
-
-  if (player.invincible > 0 &&
-      Math.floor(performance.now() / 100) % 2 === 0) {
-    ctx.globalAlpha = 0.4;
-  }
-
-  // Body
-  ctx.fillStyle = "#2563eb";
-  ctx.fillRect(player.x + 7, player.y + 18, 23, 25);
-
-  // Head
-  ctx.fillStyle = "#f1bd89";
-  ctx.fillRect(player.x + 9, player.y, 19, 20);
-
-  // Crown
-  ctx.fillStyle = "gold";
-  ctx.fillRect(player.x + 9, player.y - 7, 19, 8);
-
-  // Legs
-  ctx.fillStyle = "#29213d";
-  ctx.fillRect(player.x + 7, player.y + 43, 9, 12);
-  ctx.fillRect(player.x + 22, player.y + 43, 9, 12);
-
-  // Sword
-  ctx.fillStyle = "#ddd";
-  ctx.fillRect(
-    facing === 1 ? player.x + 33 : player.x - 13,
-    player.y + 20, 15, 4
-  );
-
-  ctx.restore();
+function burst(x,y,color,n){
+ for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*230,life:.7,color,size:3+Math.random()*4});
 }
-
-function drawEnemy(enemy) {
-  if (!enemy.alive) return;
-
-  // Skeleton head
-  ctx.fillStyle = "#eee8d9";
-  ctx.fillRect(enemy.x + 5, enemy.y, 23, 20);
-
-  // Eyes
-  ctx.fillStyle = "#171323";
-  ctx.fillRect(enemy.x + 9, enemy.y + 7, 5, 5);
-  ctx.fillRect(enemy.x + 20, enemy.y + 7, 5, 5);
-
-  // Bones
-  ctx.fillStyle = "#eee8d9";
-  ctx.fillRect(enemy.x + 9, enemy.y + 20, 15, 20);
-  ctx.fillRect(enemy.x, enemy.y + 24, 32, 5);
-  ctx.fillRect(enemy.x + 8, enemy.y + 38, 6, 8);
-  ctx.fillRect(enemy.x + 21, enemy.y + 38, 6, 8);
-
-  // Enemy health bar
-  ctx.fillStyle = "red";
-  ctx.fillRect(enemy.x, enemy.y - 12, 35, 5);
-  ctx.fillStyle = "lime";
-  ctx.fillRect(enemy.x, enemy.y - 12, 35 * enemy.health / 2, 5);
+function update(dt){
+ if(!running||paused)return;
+ let speed=230+speedUpgrade*30;
+ player.vx=0;
+ if(keys.left||keys.a||keys.arrowleft){player.vx=-speed;facing=-1}
+ if(keys.right||keys.d||keys.arrowright){player.vx=speed;facing=1}
+ player.x=Math.max(0,Math.min(W-player.w,player.x+player.vx*dt));
+ player.vy+=1250*dt;player.y+=player.vy*dt;
+ if(player.y+player.h>=G){player.y=G-player.h;player.vy=0;player.ground=true}
+ player.inv=Math.max(0,player.inv-dt);
+ attackTimer=Math.max(0,attackTimer-dt);
+ attackCooldown=Math.max(0,attackCooldown-dt);
+ messageTime=Math.max(0,messageTime-dt);
+ shake=Math.max(0,shake-20*dt);
+ enemies.forEach(e=>{
+  if(!e.alive)return;
+  e.flash=Math.max(0,e.flash-dt);e.cool-=dt;
+  let dx=player.x+player.w/2-(e.x+e.w/2);
+  let range=e.type==="king"?105:43;
+  if(Math.abs(dx)>range)e.x+=Math.sign(dx)*e.speed*dt;
+  else if(e.cool<=0&&player.inv<=0){
+   player.hp-=Math.max(2,e.damage-armor*3);
+   player.inv=.9;e.cool=e.type==="king"?1.1:1.3;
+   shake=8;burst(player.x+15,player.y+25,"#ff5555",10);
+   say("The enemy hit you!");
+   updateStats();
+  }
+  e.x=Math.max(0,Math.min(W-e.w,e.x));
+ });
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt});
+ particles=particles.filter(p=>p.life>0);
+ if(player.hp<=0){player.hp=0;updateStats();finish(false);return}
+ if(enemies.every(e=>!e.alive)){
+  if(level<3){
+   if(player.x>870){level++;spawnLevel();updateStats()}
+   else say("LEVEL CLEARED! Go right to the next gate!");
+  }else if(bossDead){
+   if(player.x>790){finish(true);return}
+   say("THE PRINCESS IS FREE! Go to her cage!");
+  }
+ }
+ updateStats();
 }
-
-function drawCage() {
-  ctx.fillStyle = "#77552f";
-  ctx.fillRect(720, 220, 65, 125);
-
-  ctx.fillStyle = "#aaa";
-  for (let x = 728; x <= 777; x += 12) {
-    ctx.fillRect(x, 225, 4, 115);
-  }
-
-  ctx.fillRect(720, 225, 65, 5);
-  ctx.fillRect(720, 340, 65, 5);
-
-  ctx.fillStyle = "#ffdd77";
-  ctx.font = "22px Arial";
-  ctx.fillText("👸", 735, 285);
-
-  ctx.fillStyle = "gold";
-  ctx.font = "12px Arial";
-  ctx.fillText("CAGE", 739, 212);
+function background(){
+ let grad=ctx.createLinearGradient(0,0,0,H);
+ grad.addColorStop(0,"#17132d");grad.addColorStop(1,"#51405d");
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#ffe3a1";ctx.beginPath();ctx.arc(760,75,35,0,7);ctx.fill();
+ for(let i=0;i<45;i++){
+  ctx.fillStyle="#fff";ctx.globalAlpha=.3+(i%4)*.15;
+  ctx.fillRect((i*173)%W,(i*71)%190,2,2);
+ }
+ ctx.globalAlpha=1;
+ ctx.fillStyle="#191326";
+ ctx.fillRect(0,175,130,195);ctx.fillRect(160,220,120,150);ctx.fillRect(730,155,220,215);
+ ctx.fillStyle="#57415f";
+ ctx.fillRect(15,135,95,40);ctx.fillRect(175,180,90,40);ctx.fillRect(755,110,170,45);
+ ctx.fillStyle="#ffc35d";
+ [40,85,190,775,850,900].forEach(x=>ctx.fillRect(x,240,13,25));
+ ctx.fillStyle="#624a34";ctx.fillRect(0,G,W,H-G);
+ ctx.fillStyle="#a17a4e";ctx.fillRect(0,G,W,9);
+ for(let i=0;i<25;i++){ctx.fillStyle="#73563a";ctx.fillRect(i*40,400+(i%3)*14,26,5)}
 }
-
-function update(dt) {
-  if (!gameRunning) return;
-
-  const speed = 230;
-
-  player.vx = 0;
-
-  if (keys["arrowleft"] || keys["a"] || keys.left) {
-    player.vx = -speed;
-    facing = -1;
-  }
-
-  if (keys["arrowright"] || keys["d"] || keys.right) {
-    player.vx = speed;
-    facing = 1;
-  }
-
-  player.x += player.vx * dt;
-  player.x = Math.max(0, Math.min(765, player.x));
-
-  player.vy += 1100 * dt;
-  player.y += player.vy * dt;
-
-  if (player.y + player.h >= ground) {
-    player.y = ground - player.h;
-    player.vy = 0;
-    player.onGround = true;
-  }
-
-  player.invincible = Math.max(0, player.invincible - dt);
-  attackCooldown = Math.max(0, attackCooldown - dt);
-
-  enemies.forEach(enemy => {
-    if (!enemy.alive) return;
-
-    const distance = player.x - enemy.x;
-
-    if (Math.abs(distance) > 38) {
-      enemy.x += Math.sign(distance) * 65 * dt;
-      enemy.x = Math.max(0, Math.min(765, enemy.x));
-    } else if (enemy.cooldown <= 0 && player.invincible <= 0) {
-      player.health -= Math.max(1, 10 - armor * 2);
-      player.invincible = 0.8;
-      enemy.cooldown = 1.2;
-      updateStats();
-      message = "The skeleton hit you!";
-    }
-
-    enemy.cooldown = Math.max(0, enemy.cooldown - dt);
-  });
-
-  if (player.health <= 0) {
-    player.health = 0;
-    updateStats();
-    finishGame(false);
-    return;
-  }
-
-  // Rescue princess after defeating every skeleton
-  if (kills === 4 && player.x > 690) {
-    finishGame(true);
-  }
+function drawPlayer(){
+ ctx.save();
+ if(player.inv>0&&Math.floor(performance.now()/90)%2===0)ctx.globalAlpha=.35;
+ let x=player.x,y=player.y;
+ ctx.fillStyle="#29213b";ctx.fillRect(x+5,y+43,11,15);ctx.fillRect(x+21,y+43,11,15);
+ ctx.fillStyle="#2864d9";ctx.fillRect(x+6,y+18,24,28);
+ ctx.fillStyle="#edbc8e";ctx.fillRect(x+9,y,19,21);
+ ctx.fillStyle="#59351e";ctx.fillRect(x+7,y-2,22,6);
+ ctx.fillStyle="gold";ctx.fillRect(x+8,y-9,21,8);
+ ctx.fillStyle="#e84a4a";ctx.fillRect(x+17,y-7,5,5);
+ ctx.fillStyle="#241b25";ctx.fillRect(facing===1?x+22:x+11,y+9,3,4);
+ ctx.fillStyle="#ddd";
+ if(attackTimer>0){
+  ctx.translate(x+17,y+28);ctx.rotate(facing*-.7);
+  ctx.fillRect(12,-4,42,6);ctx.fillStyle="gold";ctx.fillRect(10,-8,7,14);
+ }else ctx.fillRect(facing===1?x+31:x-12,y+25,17,4);
+ ctx.restore();
 }
-
-function draw() {
-  drawBackground();
-  drawCage();
-
-  enemies.forEach(drawEnemy);
-  drawPlayer();
-
-  ctx.fillStyle = "white";
-  ctx.font = "16px Arial";
-  ctx.fillText(message, 15, 25);
-
-  if (kills === 4) {
-    ctx.fillStyle = "gold";
-    ctx.font = "17px Arial";
-    ctx.fillText("Go to the cage to rescue the princess!", 190, 55);
-  }
+function drawEnemy(e){
+ if(!e.alive)return;
+ ctx.save();if(e.flash>0)ctx.globalAlpha=.5;
+ let x=e.x,y=e.y;
+ if(e.type==="king"){
+  ctx.fillStyle="#741f38";ctx.fillRect(x+3,y+20,62,80);
+  ctx.fillStyle="#47314d";ctx.fillRect(x+10,y+30,48,65);
+  ctx.fillStyle="#eee8d9";ctx.fillRect(x+12,y,43,38);
+  ctx.fillStyle="#f22";ctx.fillRect(x+18,y+13,10,9);ctx.fillRect(x+40,y+13,10,9);
+  ctx.fillStyle="gold";ctx.fillRect(x+10,y-12,47,13);ctx.fillRect(x+14,y-22,8,12);ctx.fillRect(x+30,y-27,8,16);ctx.fillRect(x+46,y-22,8,12);
+  ctx.fillStyle="#eee8d9";ctx.fillRect(x,y+43,13,9);ctx.fillRect(x+55,y+43,13,9);
+  ctx.fillStyle="gold";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText("SKELETON KING",x+34,y-32);
+ }else{
+  ctx.fillStyle="#eee8d9";ctx.fillRect(x+7,y,22,19);ctx.fillRect(x+10,y+20,15,21);ctx.fillRect(x,y+25,34,5);ctx.fillRect(x+8,y+39,6,9);ctx.fillRect(x+21,y+39,6,9);
+  ctx.fillStyle="#191326";ctx.fillRect(x+10,y+7,5,5);ctx.fillRect(x+21,y+7,5,5);
+  if(e.type==="guard"){ctx.fillStyle="#a72f40";ctx.fillRect(x+5,y-5,24,7)}
+ }
+ let bw=e.type==="king"?78:40;
+ ctx.fillStyle="#43151c";ctx.fillRect(x+e.w/2-bw/2,y-16,bw,7);
+ ctx.fillStyle="#39e65a";ctx.fillRect(x+e.w/2-bw/2,y-16,bw*Math.max(0,e.hp/e.max),7);
+ ctx.restore();
 }
-
-function loop(time) {
-  if (!gameRunning) return;
-
-  const dt = Math.min((time - (lastTime || time)) / 1000, 0.04);
-  lastTime = time;
-
-  update(dt);
-  draw();
-
-  if (gameRunning) {
-    animationId = requestAnimationFrame(loop);
-  }
+function drawCage(){
+ ctx.fillStyle="#694326";ctx.fillRect(825,230,75,140);
+ ctx.fillStyle="#b6a18b";
+ for(let x=833;x<900;x+=14)ctx.fillRect(x,235,5,130);
+ ctx.fillRect(825,230,75,6);ctx.fillRect(825,365,75,6);
+ ctx.font="28px Arial";ctx.fillText("👸",844,310);
+ ctx.fillStyle="gold";ctx.font="bold 14px Arial";ctx.fillText("PRINCESS",830,215);
+ if(bossDead){ctx.fillStyle="gold";ctx.fillText("UNLOCKED!",830,195)}
 }
-
-// Draw a preview while the menu is open
-drawBackground();
-
+function draw(){
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ background();drawCage();
+ enemies.forEach(drawEnemy);drawPlayer();
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)});
+ ctx.globalAlpha=1;
+ if(enemies.every(e=>!e.alive)&&level<3){
+  ctx.fillStyle="gold";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("GO RIGHT TO ENTER THE NEXT LEVEL!",W/2,65);
+ }
+ if(level===3&&bossDead){
+  ctx.fillStyle="gold";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("THE PRINCESS IS FREE! RESCUE HER!",W/2,65);
+ }
+ if(paused){
+  ctx.fillStyle="rgba(0,0,0,.7)";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="gold";ctx.font="bold 45px Arial";ctx.textAlign="center";ctx.fillText("PAUSED",W/2,H/2);
+ }
+ ctx.restore();
+}
+function loop(t){
+ if(!running)return;
+ let dt=Math.min((t-(last||t))/1000,.035);last=t;
+ update(dt);draw();
+ if(running)raf=requestAnimationFrame(loop);
+}
+function finish(win){
+ if(!running)return;
+ running=false;if(raf)cancelAnimationFrame(raf);raf=null;keys={};
+ let score=kills*100+coins*10+Math.ceil(player.hp)*5;
+ if(score>best){best=score;localStorage.setItem("princeBest",String(best))}
+ document.getElementById("best").textContent=best;
+ if(win){
+  document.getElementById("score").textContent=score;
+  document.getElementById("winCoins").textContent=coins;
+  screen("victory");
+ }else{
+  document.getElementById("endCoins").textContent=coins;
+  document.getElementById("endKills").textContent=kills;
+  screen("over");
+ }
+}
+function backToMenu(){
+ running=false;keys={};
+ if(raf)cancelAnimationFrame(raf);raf=null;
+ document.getElementById("best").textContent=best;
+ screen("menu");
+}
+background();
 </script>
 </body>
 </html>
